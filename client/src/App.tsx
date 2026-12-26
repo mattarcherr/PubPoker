@@ -2,6 +2,11 @@ import './App.css'
 import {useEffect, useState} from "react";
 import LandingPage from "./pages/LandingPage.tsx";
 import {connection} from "./signalR.ts";
+import LobbyPage from "./pages/LobbyPage.tsx";
+import JoinPage from "./pages/JoinPage.tsx";
+import SettleUpPage from "./pages/SettleUpPage.tsx";
+import TablePage from "./pages/TablePage.tsx";
+import type {GameState} from "./types.ts";
 
 // Colours for later
 // #1B4D3E - Brunswick Green
@@ -14,47 +19,48 @@ import {connection} from "./signalR.ts";
 // #1B4D3E - Brunswick Green
 
 type Menu = 'landing' | 'create' | 'join';
-type GameState = 'lobby' | 'table' | 'settle-up';
 
 function useGame() {
-    const [game, setGame] = useState<GameState | null>(null)
+    const [gameState, setGameState] = useState<GameState | null>(null)
 
     useEffect(() => {
-        connection.on('GameUpdated', setGame)
-        return () => connection.off('GameUpdated', setGame)
+        connection.on('GameUpdated', setGameState)
+        return () => connection.off('GameUpdated', setGameState)
     }, [])
-    
+
     return {
-        game,
-        createGame: (name: string) => connection.invoke('CreateGame', name),
-        joinGame: (code: string, name: string) => connection.invoke('JoinGame', code, name),
+        gameState,
+        createGame: (name: string) =>
+            connection.invoke('CreateGame', name).catch(err => alert(err.message)),
+        joinGame: (code: string, name: string) =>
+            connection.invoke('JoinGame', code, name).catch(err => alert(err.message)),
+        leaveGame: () =>
+            connection.invoke('LeaveGame').catch(err => alert(err.message)),
     }
 }
 
 function App() {
-    const {game, createGame, joinGame } = useGame()
+    const { gameState, createGame, joinGame, leaveGame } = useGame()
     const [menu, setMenu] = useState<Menu>('landing')
-    const [gameCode, setGameCode] = useState('')
-    
-    useEffect(() => {
-        connection.on("ReceiveMessage", (msg) => {
-            console.log(msg)
-        })
-        return () => connection.off("ReceiveMessage", (msg) => {
-            console.log(msg)
-        })
-    })
-    
     
     // If table is null then pages are manged by the menu state.
     // Otherwise, it's manged server side with SignalIR
-    if (game)
-        switch (game)
-        {
-            case 'lobby': return <></>
-            case 'table': return <></>
-            case 'settle-up': return <></>
-        }
+    // if (gameState)
+    //     switch (gameState.phase)
+    //     {
+    //         case 'lobby': return <LobbyPage players={gameState.players}/>
+    //         case 'table': return <></>
+    //         case 'settle-up': return <></>
+    //     }
+    if (gameState)
+        return ( // The table is always visible but inert when either two menus phases are selected
+            <>
+                <TablePage gameState={gameState} inert={gameState.phase !== 'table'} leaveGame={leaveGame}/>
+
+                {gameState.phase === 'lobby' && <LobbyPage players={gameState.players} />}
+                {gameState.phase === 'settle-up' && <SettleUpPage gameState={gameState} />}
+            </>
+        )
     
     switch (menu) {
         case 'landing': return (
@@ -66,18 +72,16 @@ function App() {
         case 'create': return (
             <>
                 <h1>Create Game Menu</h1>
-                <button onClick={() => createGame("1A2B")}>Create Game</button>
+                <button onClick={() => createGame("OP")}>Create Game</button>
                 <button onClick={() => setMenu('landing')}>Landing</button>
                 <button onClick={() => connection.invoke("GroupMessage", "1A2B", "Test123")} >Group Message</button>
             </>
         )
         case 'join': return (
-            <>
-                <h1>Join Game Menu</h1>
-                <input value={gameCode} onChange={(e) => setGameCode(e.target.value)} />
-                <button onClick={() => joinGame(gameCode, "Matt")}>Join Game</button>
-                <button onClick={() => setMenu('landing')}>Landing</button>
-            </>
+            <JoinPage
+                onJoin={joinGame}
+                onBack={() => setMenu('landing')}
+            />
         )
     }
 }

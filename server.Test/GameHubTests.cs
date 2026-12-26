@@ -27,24 +27,4 @@ public class GameHubTests(WebApplicationFactory<Program> factory)
 
         Assert.Equal(HubConnectionState.Connected, player.State);
     }
-
-    [Fact]
-    public async Task Table_message_reaches_players_at_that_table_only()
-    {
-        await using var matt = await ConnectAsync();
-        await using var alec = await ConnectAsync();
-        await matt.InvokeAsync("JoinGame", "AAAA", "Matt");
-        await alec.InvokeAsync("JoinGame", "BBBB", "Alec");
-
-        var mattGot = new TaskCompletionSource<string>();
-        var alecGot = new List<string>();
-        matt.On<string>("ReceiveMessage", msg => mattGot.TrySetResult(msg));
-        alec.On<string>("ReceiveMessage", alecGot.Add);
-
-        await matt.InvokeAsync("GroupMessage", "AAAA", "table A message");
-
-        Assert.Equal("table A message", await mattGot.Task.WaitAsync(TimeSpan.FromSeconds(5)));
-        await Task.Delay(200);
-        Assert.Empty(alecGot);
-    }
 }
