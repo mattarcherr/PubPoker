@@ -55,5 +55,6 @@ public class GameHub(TableStore tableStore) : Hub
             table.TableCode,
             table.Phase,
             table.Players,
+            table.HostId,
         });
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 
 namespace server.Test;
@@ -26,5 +27,15 @@ public class GameHubTests(WebApplicationFactory<Program> factory)
         await using var player = await ConnectAsync();
 
         Assert.Equal(HubConnectionState.Connected, player.State);
+    }
+
+    [Fact]
+    public async Task Joining_Unknown_Table_Fails()
+    {
+        await using var player = await ConnectAsync();
+        
+        var ex = await Assert.ThrowsAsync<HubException>(() => player.InvokeAsync("JoinGame", "ZZ", "Matt"));
+
+        Assert.Contains("Unable to find table ZZ", ex.Message);
     }
 }

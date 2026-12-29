@@ -2,10 +2,8 @@ import './App.css'
 import {useEffect, useState} from "react";
 import LandingPage from "./pages/LandingPage.tsx";
 import {connection} from "./signalR.ts";
-import LobbyPage from "./pages/LobbyPage.tsx";
 import JoinPage from "./pages/JoinPage.tsx";
-import SettleUpPage from "./pages/SettleUpPage.tsx";
-import TablePage from "./pages/TablePage.tsx";
+import GamePage from "./pages/GamePage.tsx"
 import type {GameState} from "./types.ts";
 
 // Colours for later
@@ -43,24 +41,8 @@ function App() {
     const { gameState, createGame, joinGame, leaveGame } = useGame()
     const [menu, setMenu] = useState<Menu>('landing')
     
-    // If table is null then pages are manged by the menu state.
-    // Otherwise, it's manged server side with SignalIR
-    // if (gameState)
-    //     switch (gameState.phase)
-    //     {
-    //         case 'lobby': return <LobbyPage players={gameState.players}/>
-    //         case 'table': return <></>
-    //         case 'settle-up': return <></>
-    //     }
     if (gameState)
-        return ( // The table is always visible but inert when either two menus phases are selected
-            <>
-                <TablePage gameState={gameState} inert={gameState.phase !== 'table'} leaveGame={leaveGame}/>
-
-                {gameState.phase === 'lobby' && <LobbyPage players={gameState.players} />}
-                {gameState.phase === 'settle-up' && <SettleUpPage gameState={gameState} />}
-            </>
-        )
+        return <GamePage gameState={gameState} leaveGame={leaveGame} />
     
     switch (menu) {
         case 'landing': return (
